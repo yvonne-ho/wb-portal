@@ -1,0 +1,183 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#fff8ef">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="apple-touch-icon" href="./icon-180.png">
+<title>Wonder Busket Portal</title>
+<style>
+*{box-sizing:border-box}
+body{margin:auto;max-width:430px;color:#20392e;background:#fff8ef;font:17px/1.5 -apple-system,'PingFang SC',sans-serif}
+main{padding:calc(20px + env(safe-area-inset-top)) 16px 115px;min-height:100vh;background:radial-gradient(ellipse 150px 155px at top right,#efceae88,transparent),linear-gradient(145deg,#faede0,transparent 320px)}
+header,h1,h2,strong{font-family:Georgia,'Times New Roman','Songti SC',serif}
+header,.row,h2,nav,.grid{display:flex;align-items:center;gap:8px}
+header{font-size:clamp(20px,6vw,27px);letter-spacing:-.6px}
+header img{width:31px}
+em{font-style:normal;color:#af7021}
+h1{font-size:25px;margin:22px 0 0}
+h2{font-size:19px;margin:22px 0 9px;flex-wrap:wrap}
+small,time,nav button{font:14px/1.45 -apple-system,'PingFang SC',sans-serif;color:#62564a}
+span,tag-sample{display:inline-block;color:#35563e;background:#e6eddc;border-radius:10px;padding:4px 8px;font:14px/1.5 -apple-system,'PingFang SC',sans-serif;white-space:nowrap}
+tag-sample{margin-left:auto;font-size:12px}
+button,a,textarea{font:inherit;color:inherit;min-height:44px;border:none;background:#e4ebd9;border-radius:13px;padding:9px;cursor:pointer}
+button:active,a:active{background:#d1dec4}
+.card,.row,.summary,textarea{padding:14px 12px;border-radius:17px;background:linear-gradient(115deg,#fffdf8,#f9ecde);box-shadow:0 4px 11px #70422419,inset 0 1px 2px #fff;margin:8px 0}
+.row{padding:10px;justify-content:space-between;font-size:16px}
+.row:nth-child(even) span{background:#fae5d2;color:#704521}
+.summary,.focus{background:url(hills.png) center bottom/100% auto no-repeat,linear-gradient(145deg,#9eb69c,#f8e9c7 65%,#8aa491);padding:16px 10px 44px;margin-top:18px}
+.summary div{background:#fffbefed;border-radius:11px;flex:1;text-align:center;padding:6px 0;font-size:14px}
+b{font-size:20px;margin-right:4px}
+.focus{background-color:#f6f5e9;background-blend-mode:normal,screen;background-size:55% auto,cover;background-position:right bottom,center;padding:17px 12px 31px;margin:0}
+strong{font-size:20px;display:block}
+.grid>*{flex:1;min-width:0}
+.grid .card{text-align:left;margin:0;padding:16px 10px;background:linear-gradient(130deg,#fefdf6,#e4e9d2)}
+.grid .card:first-child{background:linear-gradient(130deg,#fffaf0,#f2dac3)}
+nav{position:fixed;bottom:0;width:100%;max-width:430px;background:#fffaf3fa;border-radius:26px 26px 0 0;padding:8px 12px calc(8px + env(safe-area-inset-bottom));box-shadow:0 -4px 18px #62431f12}
+nav button{flex:1;background:none;padding:4px}
+.active{background:#e4ebd9;color:#214c32}
+svg{display:block;margin:auto;width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linejoin:round}
+a{font-size:15px;text-align:center}
+textarea{width:100%;cursor:text;background:white}
+.primary{background:#385d47;color:white}
+mark{background:#ffe0ba;color:#833615}
+.wide{width:100%;text-align:left}
+</style>
+<main>加载中…</main><nav></nav>
+<script>
+const main=document.querySelector('main'),nav=document.querySelector('nav')
+const labels=['Home','Projects','Calendar','Chat']
+const paths=['M3 10L12 3 21 10V21H15V14H9V21H3Z','M2 7L12 2 22 7 12 12Z M2 12L12 17 22 12 M2 17L12 22 22 17','M3 5H21V21H3Z M3 10H21 M8 2V8 M16 2V8','M4 17Q-2 3 12 3Q22 3 22 12Q22 22 10 20L3 22Z']
+const badge='<tag-sample>示例数据</tag-sample>'
+const heading=(title,en='')=>`<h2><em>✧</em> ${title} <small>${en}</small>${badge}</h2>`
+const btn=(label,call,cls='')=>`<button class="${cls}" onclick="${call}">${label}</button>`
+let d,tracks
+function home(){
+ return `<h1>你好，愿今天从容自在 <em>✦</em></h1>
+ <time>${new Date().toLocaleDateString('zh-CN',{dateStyle:'full'})}</time>
+ <div class="summary grid">${Object.entries(d.counts).map(([k,v])=>`<div><b>${v}</b>${k}</div>`).join('')}</div>
+ ${heading('今日重点',"Today's Focus")}
+ <div class="card focus"><strong>❖　${d.focus[0]}</strong><small>${d.focus[1]}</small></div>
+ ${heading('未来日程','Coming Up')}
+ ${d.week.slice(-3).map(([day,,event,t])=>`<div class="row"><span>${day}</span>${event}<small>${t}</small></div>`).join('')}
+ ${heading('待我决定')}${d.decisions.map(x=>`<div class="card"><em>◇</em>　${x}</div>`).join('')}
+ ${heading('邮件归档汇总')}<div class="card">✉　${d.mail}</div>
+ ${heading('AI Studio')}<div class="grid">${d.studio.map(([name,en,desc],i)=>{
+ const body=`<strong>${name}</strong><small>${en}</small><br>${desc}`
+ return i?btn(body+' ›','english()','card'):`<div class="card">${body}</div>`
+ }).join('')}</div>`
+}
+function projects(){
+ return heading('项目','Projects')+'<small>原型中的资料链接仅为占位。</small>'+d.projects.map(([name,state])=>`
+ <div class="card"><div class="grid"><strong>${name}</strong><span>${state}</span></div>
+ <p class="grid"><a href="#" onclick="return false">Notion 项目页</a><a href="#" onclick="return false">GD 原始资料</a></p>
+ ${name===d.studio[1][2]?btn('开始练习 ›','english()','primary'):''}</div>`).join('')
+}
+function calendar(){
+ return heading('一周日程','Calendar')+d.week.map(([day,w,x,t])=>`<h2>${day} · ${w}</h2><div class="row">${x}<span>${t}</span></div>`).join('')
+}
+function page(i){
+ stopAudio()
+ nav.style.display='flex'
+ nav.innerHTML=labels.map((name,j)=>btn(`<svg viewBox="0 0 24 24"><path d="${paths[j]}"/></svg>${name}`,`page(${j})`,i===j?'active':'')).join('')
+ main.innerHTML='<header><img src="icon-180.png" alt="">Wonder Busket <em>✦</em>'+badge+'</header>'+[home,projects,calendar,()=>heading('聊天','Chat')+'<div class="card">聊天将在后续版本接入。<br>现在，给自己留一点安静的时间。</div>'][i]()
+ scrollTo(0,0)
+}
+const key='wb-english-v1'
+let progress={},queue=[],pos=0,rec
+try{progress=JSON.parse(localStorage.getItem(key))||{}}catch{}
+const standalone=navigator.standalone||matchMedia('(display-mode: standalone)').matches
+const hint='请轻点输入框，切换到英文键盘，点键盘上的麦克风听写，或直接输入。'
+function stopAudio(){
+ window.speechSynthesis?.cancel()
+ if(rec){rec.onresult=rec.onerror=null;rec.abort();rec=null}
+}
+function frame(html){
+ stopAudio()
+ nav.style.display='none'
+ main.innerHTML=btn('‹ Home','page(0)')+heading('英语练习','Atong')+html
+ scrollTo(0,0)
+}
+function ids(i){return tracks[i][3].map((_,j)=>i+'-'+j)}
+function english(){
+ const wrong=tracks.flatMap((_,i)=>ids(i)).filter(id=>progress[id]===false)
+ frame(tracks.map(([name,desc,,turns],i)=>btn(`<strong>${name}</strong><small>${desc} · ${ids(i).filter(id=>progress[id]).length}/${turns.length}</small>`,`start(${i})`,'wide card')).join('')+
+ (wrong.length?btn('错题复习 · '+wrong.length,'start(-1)','primary'):'<p>暂无错题</p>'))
+}
+function start(i){
+ queue=i<0?tracks.flatMap((_,k)=>ids(k)).filter(id=>progress[id]===false):ids(i)
+ pos=i<0?0:Math.max(0,queue.findIndex(id=>progress[id]!==true))
+ turn()
+}
+function current(){
+ const [i,j]=queue[pos].split('-')
+ return tracks[i][3][j]
+}
+function turn(){
+ if(pos>=queue.length)return frame('<p>本轮练习完成。</p>'+btn('返回课程','english()'))
+ const [name,,role]=tracks[queue[pos].split('-')[0]]
+ const [question,prompt]=current()
+ frame(btn('‹ 课程','english()')+` <small>${pos+1} / ${queue.length} · ${name}</small>
+ <div class="card"><small>${role}</small><p>${question}</p>${btn('朗读问题','speak(0)')}</div>
+ <label for="answer">${prompt}</label><textarea id="answer" rows="3" lang="en" placeholder="Your answer…"></textarea>
+ <small id="hint">${standalone?'主屏幕模式 · '+hint:hint}</small>
+ <p class="grid">${btn('语音输入','listen()')}${btn('对照答案','compare()','primary')}</p>
+ <div id="result" aria-live="polite"></div>`)
+}
+const get=id=>document.getElementById(id)
+function guidance(error){
+ get('hint').textContent=(error==='not-allowed'?'语音权限被拒绝。请在系统设置中允许麦克风和语音识别，或用 Safari 打开。':'本机语音识别不可用。')+hint
+}
+function listen(){
+ stopAudio()
+ const R=window.SpeechRecognition||window.webkitSpeechRecognition
+ if(!R||!('processLocally' in R.prototype))return guidance()
+ try{
+ rec=new R()
+ rec.processLocally=true
+ rec.lang='en-US'
+ rec.onresult=e=>{get('answer').value=e.results[0][0].transcript;get('hint').textContent=hint}
+ rec.onerror=e=>guidance(e.error)
+ rec.start()
+ get('hint').textContent='正在聆听…'
+ }catch(e){guidance(e.name==='NotAllowedError'?'not-allowed':'')}
+}
+function speak(i){
+ stopAudio()
+ const voice=window.speechSynthesis?.getVoices().find(v=>v.localService&&/^en/i.test(v.lang))
+ if(!voice)return get('hint').textContent='请在设备上安装英文系统语音后重试。'
+ const utter=new SpeechSynthesisUtterance(current()[i])
+ utter.voice=voice
+ utter.lang=voice.lang
+ utter.rate=.88
+ speechSynthesis.speak(utter)
+}
+window.speechSynthesis?.getVoices()
+function compare(){
+ stopAudio()
+ const [,,ref,tip]=current()
+ const words=s=>s.toLowerCase().replaceAll('’',"'").match(/[a-z0-9]+(?:'[a-z0-9]+)*/g)||[]
+ const input=words(get('answer').value)
+ let missed=0
+ const marked=ref.replace(/[a-z0-9]+(?:['’][a-z0-9]+)*/gi,w=>{
+  const i=input.indexOf(words(w)[0])
+  if(i<0){missed++;return '<mark>'+w+'</mark>'}
+  input.splice(i,1)
+  return w
+ })
+ progress[queue[pos]]=missed===0
+ let warning=''
+ try{localStorage.setItem(key,JSON.stringify(progress))}catch{warning='本次进度仅在当前页面有效。'}
+ const result=get('result')
+ result.innerHTML=`<div class="card"><small>参考答案 · ${missed?'漏词 '+missed:'词汇齐全'}（仅核对用词）</small><p>${marked}</p>${btn('朗读答案','speak(2)')}<p>${tip}</p>${warning}${btn('下一步 ›','pos++;turn()','primary')}</div>`
+ result.scrollIntoView({block:'nearest'})
+}
+if('serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js')
+Promise.all(['data.json','content.json'].map(f=>fetch(f).then(r=>r.json()))).then(values=>{
+ [d,tracks]=values
+ if(d.sample!==true)throw Error()
+ page(0)
+}).catch(()=>main.textContent='示例数据未能加载，请刷新重试。')
+</script>
+</html>
